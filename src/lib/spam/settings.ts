@@ -40,16 +40,13 @@ function parseBrands(value: string | null | undefined): SpamBrand[] {
 	}
 }
 
-function envFlagOff(value: string | undefined) {
-	return value?.trim().toLowerCase() === "off";
-}
-
 export async function getSpamIntelligenceConfig(env: CloudflareEnv): Promise<SpamIntelligenceConfig> {
 	const stored = await readStoredSettings(env);
 	return {
 		spamhausDqsKey: stored?.spamhausDqsKey || env.SPAMHAUS_DQS_KEY?.trim() || undefined,
 		abuseChAuthKey: stored?.abusechAuthKey || env.ABUSECH_AUTH_KEY?.trim() || undefined,
-		domainAge: (stored?.spamDomainAgeCheck ?? true) && !envFlagOff(env.SPAM_DOMAIN_AGE_CHECK),
+		// Self-hosted fork: no RDAP lookups, so sender domains are never sent to rdap.org.
+		domainAge: false,
 		brands: parseBrands(stored?.spamBrands),
 	};
 }
@@ -61,8 +58,8 @@ export async function getSpamIntelligenceStatus(env: CloudflareEnv): Promise<Spa
 		available: stored !== null,
 		spamhaus: { source: source(stored?.spamhausDqsKey, env.SPAMHAUS_DQS_KEY) },
 		abusech: { source: source(stored?.abusechAuthKey, env.ABUSECH_AUTH_KEY) },
-		domainAge: stored?.spamDomainAgeCheck ?? true,
-		domainAgeForcedOff: envFlagOff(env.SPAM_DOMAIN_AGE_CHECK),
+		domainAge: false,
+		domainAgeForcedOff: true,
 		brands: parseBrands(stored?.spamBrands),
 	};
 }
